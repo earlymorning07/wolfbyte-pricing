@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keychain Pricing Generator — Wolfbyte Lab</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #161616;
+      --surface2: #1f1f1f;
+      --border: #2a2a2a;
+      --accent: #f5c518;
+      --accent2: #ff6b35;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #f0f0f0;
+      --muted: #777;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      letter-spacing: -0.03em;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.6rem;
+    }
+
+    label {
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .form-control, .input-group-text {
+      background: var(--surface2) !important;
+      border: 1px solid var(--border) !important;
+      color: var(--text) !important;
+      font-family: 'DM Mono', monospace;
+      font-size: 1rem;
+      border-radius: 8px !important;
+    }
+
+    .form-control:focus {
+      box-shadow: 0 0 0 2px var(--accent) !important;
+      border-color: var(--accent) !important;
+    }
+
+    .input-group-text {
+      color: var(--accent) !important;
+      font-weight: 500;
+    }
+
+    .affiliate-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1.1rem;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .affiliate-toggle:hover { border-color: var(--accent2); }
+    .affiliate-toggle.active { border-color: var(--accent2); background: #1f1a16; }
+
+    .toggle-dot {
+      width: 42px; height: 24px;
+      background: var(--border);
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-dot::after {
+      content: '';
+      width: 18px; height: 18px;
+      background: #fff;
+      border-radius: 50%;
+      position: absolute;
+      top: 3px; left: 3px;
+      transition: left 0.2s, background 0.2s;
+    }
+
+    .affiliate-toggle.active .toggle-dot { background: var(--accent2); }
+    .affiliate-toggle.active .toggle-dot::after { left: 21px; }
+
+    .toggle-label {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .toggle-sub { font-size: 0.72rem; color: var(--muted); }
+
+    .tier-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      margin-bottom: 0.35rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .tier-row.active-tier { border-color: var(--accent); background: #1e1b0e; }
+
+    .tier-badge {
+      background: var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    .tier-row.active-tier .tier-badge { background: var(--accent); color: #000; font-weight: 600; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 500px) { .result-grid { grid-template-columns: 1fr; } }
+
+    .result-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+
+    .result-card.highlight { border-color: var(--accent); background: #1a1800; }
+
+    .result-card.profit-card {
+      border-color: var(--green);
+      background: #0d1a0f;
+      grid-column: 1 / -1;
+    }
+
+    .result-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .result-value {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--text);
+    }
+
+    .result-card.highlight .result-value { color: var(--accent); }
+    .result-card.profit-card .result-value { color: var(--green); }
+    .result-sub { font-size: 0.68rem; color: var(--muted); margin-top: 0.15rem; }
+    .strikethrough { text-decoration: line-through; color: var(--muted); }
+
+    .breakdown { font-size: 0.77rem; }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row:last-child { border-bottom: none; }
+    .breakdown-row .val { color: var(--accent); font-weight: 500; }
+    .breakdown-row .val.neg { color: var(--red); }
+    .breakdown-row .val.pos { color: var(--green); }
+
+    .meter-bar {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), #86efac);
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    }
+
+    .divider { border-color: var(--border); margin: 1.2rem 0; }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .badge-tier {
+      display: inline-block;
+      background: var(--accent);
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .empty-state .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in { animation: fadeUp 0.3s ease both; }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .btn-action {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.88rem;
+      letter-spacing: 0.04em;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+
+    .btn-action:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-action:active { transform: translateY(0); }
+
+    .btn-print { background: var(--accent); color: #000; }
+    .btn-save-img { background: #1e3a5f; color: #7ec8f7; border: 1px solid #2a5a8f; }
+
+    /* spinner inside button */
+    .btn-action .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Commission Info Box ── */
+    .comm-info {
+      background: #1f1a16;
+      border: 1px solid #3a2a1a;
+      border-radius: 8px;
+      padding: 0.65rem 0.9rem;
+      margin-top: 0.6rem;
+      font-size: 0.72rem;
+      color: var(--accent2);
+    }
+    .comm-info strong { font-family: 'Syne', sans-serif; }
+
+    /* ── Receipt Modal ── */
+    .receipt-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      flex-direction: column;
+    }
+
+    .receipt-overlay.open { display: flex; }
+
+    .receipt-modal {
+      background: #fff;
+      color: #111;
+      width: 100%;
+      max-width: 360px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.82rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .receipt-modal::before,
+    .receipt-modal::after {
+      content: '';
+      display: block;
+      height: 12px;
+      background:
+        linear-gradient(135deg, #fff 33.33%, transparent 33.33%) 0 0,
+        linear-gradient(225deg, #fff 33.33%, transparent 33.33%) 0 0;
+      background-color: #e0e0e0;
+      background-size: 12px 12px;
+      background-repeat: repeat-x;
+    }
+
+    .receipt-modal::after {
+      background:
+        linear-gradient(315deg, #fff 33.33%, transparent 33.33%) 0 0,
+        linear-gradient(45deg,  #fff 33.33%, transparent 33.33%) 0 0;
+      background-color: #e0e0e0;
+      background-size: 12px 12px;
+      background-repeat: repeat-x;
+    }
+
+    .receipt-body { padding: 1.2rem 1.4rem; background: #fff; }
+
+    .receipt-header {
+      text-align: center;
+      border-bottom: 1px dashed #bbb;
+      padding-bottom: 0.8rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .receipt-header .shop-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .receipt-header .shop-sub { font-size: 0.7rem; color: #666; margin-top: 2px; }
+    .receipt-header .receipt-date { font-size: 0.68rem; color: #999; margin-top: 6px; }
+
+    .receipt-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+      font-size: 0.8rem;
+    }
+
+    .receipt-row .lbl { color: #555; }
+    .receipt-row .amt { font-weight: 600; }
+
+    .receipt-divider { border: none; border-top: 1px dashed #bbb; margin: 0.6rem 0; }
+
+    .receipt-total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 0.4rem;
+    }
+
+    .receipt-savings {
+      background: #f5f5f5;
+      border-radius: 4px;
+      padding: 0.5rem 0.6rem;
+      margin: 0.6rem 0;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #333;
+    }
+
+    .receipt-savings .save-amt { font-size: 1rem; font-weight: 700; color: #d32f2f; }
+
+    .receipt-footer {
+      text-align: center;
+      margin-top: 0.8rem;
+      padding-top: 0.6rem;
+      border-top: 1px dashed #bbb;
+      font-size: 0.68rem;
+      color: #aaa;
+    }
+
+    /* Action buttons below modal */
+    .receipt-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    .receipt-actions button {
+      flex: 1;
+      padding: 0.6rem;
+      border-radius: 8px;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .btn-do-print { background: #111; color: #f5c518; }
+    .btn-do-print:hover { background: #222; }
+    .btn-do-save { background: #1e3a5f; color: #7ec8f7; }
+    .btn-do-save:hover { background: #254a7a; }
+    .btn-close-receipt { background: #444; color: #fff; }
+    .btn-close-receipt:hover { background: #555; }
+
+    .btn-do-save .spinner { display: none; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      .receipt-modal, .receipt-modal * { visibility: visible !important; }
+      .receipt-overlay { display: flex !important; position: static !important; background: none !important; padding: 0 !important; }
+      .receipt-modal { box-shadow: none !important; max-width: 100% !important; }
+      .receipt-actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="container" style="max-width: 680px;">
+
+  <!-- Header -->
+  <div class="mb-4">
+    <p class="subtitle mb-1">Wolfbyte Lab · Keychain Business</p>
+    <h1>Pricing Generator</h1>
+    <p class="subtitle mt-1">Automatic discount · Affiliate commission · Profit checker</p>
+  </div>
+
+  <!-- Inputs -->
+  <div class="card-panel mb-3">
+    <div class="section-title">Setup</div>
+    <div class="row g-3 mb-3">
+      <div class="col-6">
+        <label>Sale Price (per pc)</label>
+        <div class="input-group">
+          <span class="input-group-text">₱</span>
+          <input type="number" id="inp-price" class="form-control" placeholder="45" min="1" />
+        </div>
+      </div>
+      <div class="col-6">
+        <label>Cost / Puhunan (per pc)</label>
+        <div class="input-group">
+          <span class="input-group-text">₱</span>
+          <input type="number" id="inp-cost" class="form-control" placeholder="12" min="0" />
+        </div>
+      </div>
+      <div class="col-12">
+        <label>Quantity</label>
+        <input type="number" id="inp-qty" class="form-control" placeholder="e.g. 30" min="1" />
+      </div>
+    </div>
+
+    <!-- Affiliate toggle -->
+    <div class="affiliate-toggle" id="affiliate-toggle" onclick="toggleAffiliate()">
+      <div class="toggle-dot" id="toggle-dot"></div>
+      <div>
+        <div class="toggle-label">Affiliate ang nagdala ng customer</div>
+        <div class="toggle-sub">May dagdag na commission fee per item</div>
+      </div>
+    </div>
+
+    <!-- Commission info (shown when affiliate is ON) -->
+    <div class="comm-info" id="comm-info" style="display:none;">
+      <strong>Fixed Tiered Commission:</strong>&nbsp;
+      1–4 pcs = ₱10 &nbsp;·&nbsp; 5–15 pcs = ₱8 &nbsp;·&nbsp; 16–50 pcs = ₱6 &nbsp;·&nbsp; 51–100 pcs = ₱5 &nbsp;·&nbsp; 101–200 pcs = ₱4
+    </div>
+  </div>
+
+  <!-- Tier Table -->
+  <div class="card-panel mb-3">
+    <div class="section-title">Discount Tiers <span id="active-tier-badge" style="display:none;" class="badge-tier ms-2"></span></div>
+    <div id="tier-list"></div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-section">
+    <div class="card-panel">
+      <div class="empty-state">
+        <div class="icon">🏷️</div>
+        <div>Ilagay ang price, cost, at quantity para makita ang breakdown.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Receipt Overlay -->
+<div class="receipt-overlay" id="receipt-overlay">
+  <div class="receipt-modal" id="receipt-modal">
+    <div class="receipt-body" id="receipt-body">
+      <!-- filled by JS -->
+    </div>
+  </div>
+  <div class="receipt-actions">
+    <button class="btn-do-print" onclick="doPrint()">🖨️ Print</button>
+    <button class="btn-do-save" id="btn-do-save" onclick="doSaveImage()">
+      <span class="spinner" id="save-spinner"></span>
+      <span id="save-label">📥 Save PNG</span>
+    </button>
+    <button class="btn-close-receipt" onclick="closeReceipt()">✕ Close</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let isAffiliate = false;
+  let lastReceiptData = null;
+
+  // ── FIXED TIERED COMMISSIONS (independent of discount) ────
+  const COMMISSION_TIERS = [
+    { min: 1,   max: 4,   commission: 10 },
+    { min: 5,   max: 15,  commission: 8  },
+    { min: 16,  max: 50,  commission: 6  },
+    { min: 51,  max: 100, commission: 5  },
+    { min: 101, max: 200, commission: 4  },
+  ];
+
+  function getTiers(basePrice) {
+    if (!basePrice || basePrice <= 0) return [];
+    const d1 = 0;
+    const d2 = Math.round(basePrice * 0.0667);
+    const d3 = Math.round(basePrice * 0.1333);
+    const d4 = Math.round(basePrice * 0.20);
+    const d5 = Math.round(basePrice * 0.2444);
+    return [
+      { label: '1 – 4 pcs',     min: 1,   max: 4,   discount: d1, commission: 10 },
+      { label: '5 – 15 pcs',    min: 5,   max: 15,  discount: d2, commission: 8  },
+      { label: '16 – 50 pcs',   min: 16,  max: 50,  discount: d3, commission: 6  },
+      { label: '51 – 100 pcs',  min: 51,  max: 100, discount: d4, commission: 5  },
+      { label: '101 – 200 pcs', min: 101, max: 200, discount: d5, commission: 4  },
+    ];
+  }
+
+  function getActiveTier(tiers, qty) {
+    return tiers.find(t => qty >= t.min && qty <= t.max) || null;
+  }
+
+  function toggleAffiliate() {
+    isAffiliate = !isAffiliate;
+    const el = document.getElementById('affiliate-toggle');
+    const info = document.getElementById('comm-info');
+    isAffiliate ? el.classList.add('active') : el.classList.remove('active');
+    info.style.display = isAffiliate ? 'block' : 'none';
+    calculate();
+  }
+
+  function renderTiers(tiers, activeTier, basePrice) {
+    const container = document.getElementById('tier-list');
+    if (!tiers.length) { container.innerHTML = '<div style="color:var(--muted);font-size:.78rem;">Ilagay muna ang price.</div>'; return; }
+    container.innerHTML = tiers.map(t => {
+      const salePrice = basePrice - t.discount;
+      const isCurrent = activeTier && activeTier.min === t.min;
+      return `
+        <div class="tier-row ${isCurrent ? 'active-tier' : ''}">
+          <span>${t.label} <span class="tier-badge">${isCurrent ? '✓ AKTIBO' : ''}</span></span>
+          <span style="display:flex;gap:1rem;align-items:center;">
+            <span style="color:var(--muted);font-size:.7rem;">₱${t.discount} off</span>
+            <span style="color:var(--accent);font-weight:600;">₱${salePrice}/pc</span>
+            ${isAffiliate ? `<span style="color:var(--accent2);font-size:.7rem;">comm: ₱${t.commission}</span>` : ''}
+          </span>
+        </div>`;
+    }).join('');
+
+    const badge = document.getElementById('active-tier-badge');
+    if (activeTier) { badge.textContent = activeTier.label; badge.style.display = 'inline-block'; }
+    else badge.style.display = 'none';
+  }
+
+  function calculate() {
+    const price = parseFloat(document.getElementById('inp-price').value);
+    const cost  = parseFloat(document.getElementById('inp-cost').value);
+    const qty   = parseInt(document.getElementById('inp-qty').value);
+
+    const tiers = getTiers(price);
+    const activeTier = (qty > 0 && price > 0) ? getActiveTier(tiers, qty) : null;
+
+    renderTiers(tiers, activeTier, price);
+
+    const section = document.getElementById('results-section');
+
+    if (!price || !cost || !qty || !activeTier) {
+      section.innerHTML = `
+        <div class="card-panel">
+          <div class="empty-state">
+            <div class="icon">🏷️</div>
+            <div>Ilagay ang price, cost, at quantity para makita ang breakdown.</div>
+          </div>
+        </div>`;
+      lastReceiptData = null;
+      return;
+    }
+
+    const salePrice     = price - activeTier.discount;
+    // ── Fixed commission — NOT deducted from discount ──
+    const commission    = isAffiliate ? activeTier.commission : 0;
+    const profitPerItem = salePrice - cost - commission;
+    const totalRevenue  = salePrice * qty;
+    const totalCost     = cost * qty;
+    const totalComm     = commission * qty;
+    const totalProfit   = profitPerItem * qty;
+    const totalNoDisc   = price * qty;
+    const totalSavings  = activeTier.discount * qty;
+    const marginPct     = ((profitPerItem / salePrice) * 100).toFixed(1);
+    const meterPct      = Math.min(100, Math.max(0, (profitPerItem / salePrice) * 100));
+    const isWin         = profitPerItem > 0;
+
+    lastReceiptData = { price, cost, qty, salePrice, commission, profitPerItem, totalRevenue, totalCost, totalComm, totalProfit, totalNoDisc, totalSavings, activeTier, marginPct, isWin };
+
+    section.innerHTML = `
+      <div class="card-panel animate-in">
+        <div class="section-title">Breakdown per Item</div>
+        <div class="breakdown mb-3">
+          <div class="breakdown-row">
+            <span>Sale Price (with discount)</span>
+            <span class="val">₱${salePrice.toFixed(2)}</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Puhunan / Cost</span>
+            <span class="val neg">−₱${cost.toFixed(2)}</span>
+          </div>
+          ${isAffiliate ? `
+          <div class="breakdown-row">
+            <span>Commission (affiliate) <span style="font-size:.65rem;color:var(--accent2);">fixed tier</span></span>
+            <span class="val neg">−₱${commission.toFixed(2)}</span>
+          </div>` : ''}
+          <div class="breakdown-row" style="font-weight:600;font-size:.85rem;">
+            <span>Net Profit per Item</span>
+            <span class="val ${isWin ? 'pos' : 'neg'}">₱${profitPerItem.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div style="font-size:.68rem;color:var(--muted);margin-bottom:.2rem;">
+          Profit Margin: <span style="color:var(--green);font-weight:600;">${marginPct}%</span>
+        </div>
+        <div class="meter-bar mb-3">
+          <div class="meter-fill" style="width:${meterPct}%;"></div>
+        </div>
+
+        <hr class="divider" />
+        <div class="section-title">Total Summary (${qty} pcs)</div>
+
+        <div class="result-grid mb-3">
+          <div class="result-card highlight">
+            <div class="result-label">Total na Bayad ng Customer</div>
+            <div class="result-value">₱${totalRevenue.toLocaleString()}</div>
+            <div class="result-sub"><span class="strikethrough">₱${totalNoDisc.toLocaleString()}</span> kung walang discount</div>
+          </div>
+          <div class="result-card">
+            <div class="result-label">Natipid ng Customer</div>
+            <div class="result-value" style="color:var(--accent2);">₱${totalSavings.toLocaleString()}</div>
+            <div class="result-sub">₱${activeTier.discount} × ${qty} pcs</div>
+          </div>
+          ${isAffiliate ? `
+          <div class="result-card" style="border-color:#3a2a1a;background:#1f1a16;">
+            <div class="result-label" style="color:var(--accent2);">Total Commission (Affiliate)</div>
+            <div class="result-value" style="color:var(--accent2);">₱${totalComm.toLocaleString()}</div>
+            <div class="result-sub">₱${commission} × ${qty} pcs · fixed rate</div>
+          </div>` : ''}
+          <div class="result-card">
+            <div class="result-label">Total Puhunan</div>
+            <div class="result-value" style="color:var(--red);">₱${totalCost.toLocaleString()}</div>
+            <div class="result-sub">₱${cost} × ${qty} pcs</div>
+          </div>
+          <div class="result-card profit-card">
+            <div class="result-label">🟢 Net Profit Mo</div>
+            <div class="result-value">₱${totalProfit.toLocaleString()}</div>
+            <div class="result-sub">₱${profitPerItem.toFixed(2)} × ${qty} pcs · ${marginPct}% margin</div>
+          </div>
+        </div>
+
+        <div style="background:${isWin ? '#0d1a0f' : '#1a0d0d'};border:1px solid ${isWin ? '#22c55e44' : '#ef444444'};border-radius:8px;padding:.8rem 1rem;font-size:.78rem;margin-bottom:1rem;">
+          ${isWin
+            ? `✅ <strong style="color:var(--green);">Win-Win!</strong> Kumikita ka ng ₱${profitPerItem.toFixed(2)} per item kahit may discount${isAffiliate ? ' at commission' : ''}.`
+            : `⚠️ <strong style="color:var(--red);">Lugi!</strong> Bawasan ang discount o ibaba ang commission. Kasalukuyang −₱${Math.abs(profitPerItem).toFixed(2)} per item.`
+          }
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="btn-row">
+          <button class="btn-action btn-print" onclick="openReceipt()">
+            🧾 Print Receipt
+          </button>
+          <button class="btn-action btn-save-img" id="btn-quick-save" onclick="quickSaveImage()">
+            <span class="spinner" id="quick-spinner"></span>
+            <span id="quick-label">📥 Save as PNG</span>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  // ── Receipt HTML builder ──────────────────────────────────
+  function buildReceiptHTML(d) {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('fil-PH', { year:'numeric', month:'long', day:'numeric' });
+    const timeStr = now.toLocaleTimeString('fil-PH', { hour:'2-digit', minute:'2-digit' });
+    const orderNo = 'WB-' + Math.random().toString(36).substring(2,7).toUpperCase();
+
+    return `
+      <div class="receipt-header">
+        <div class="shop-name">🐺Wolfbyte Lab</div>
+        <div class="shop-sub">Shape of happiness · Custom Keychains</div>
+        <div class="receipt-date">${dateStr} · ${timeStr} · #${orderNo}</div>
+      </div>
+
+      <div class="receipt-row">
+        <span class="lbl">Item</span>
+        <span class="amt">Custom Keychain</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Tier</span>
+        <span class="amt">${d.activeTier.label}</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Regular Price</span>
+        <span class="amt">₱${d.price.toFixed(2)}/pc</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Discount</span>
+        <span class="amt" style="color:#d32f2f;">−₱${d.activeTier.discount.toFixed(2)}/pc</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Sale Price</span>
+        <span class="amt" style="font-weight:700;">₱${d.salePrice.toFixed(2)}/pc</span>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="receipt-row">
+        <span class="lbl">Quantity</span>
+        <span class="amt">${d.qty} pcs</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Subtotal (before discount)</span>
+        <span class="amt">₱${d.totalNoDisc.toLocaleString()}</span>
+      </div>
+      <div class="receipt-row">
+        <span class="lbl">Total Savings</span>
+        <span class="amt" style="color:#d32f2f;">−₱${d.totalSavings.toLocaleString()}</span>
+      </div>
+
+      <hr class="receipt-divider" />
+
+      <div class="receipt-total-row">
+        <span>TOTAL DUE</span>
+        <span>₱${d.totalRevenue.toLocaleString()}</span>
+      </div>
+
+      ${d.totalSavings > 0 ? `
+      <div class="receipt-savings">
+        Nakatipid ka ng <span class="save-amt">₱${d.totalSavings.toLocaleString()}</span>
+      </div>` : ''}
+
+      <div class="receipt-footer">
+        <div>Salamat sa iyong order! 💛</div>
+        <div style="margin-top:3px;">wolfbytelab · custom keychains</div>
+      </div>
+    `;
+  }
+
+  // ── Open receipt modal ────────────────────────────────────
+  function openReceipt() {
+    if (!lastReceiptData) return;
+    document.getElementById('receipt-body').innerHTML = buildReceiptHTML(lastReceiptData);
+    document.getElementById('receipt-overlay').classList.add('open');
+  }
+
+  function closeReceipt() {
+    document.getElementById('receipt-overlay').classList.remove('open');
+  }
+
+  function doPrint() { window.print(); }
+
+  // ── Save PNG from modal ───────────────────────────────────
+  async function doSaveImage() {
+    const btn = document.getElementById('btn-do-save');
+    const spinner = document.getElementById('save-spinner');
+    const lbl = document.getElementById('save-label');
+
+    spinner.style.display = 'inline-block';
+    lbl.textContent = 'Generating…';
+    btn.disabled = true;
+
+    try {
+      const el = document.getElementById('receipt-modal');
+      const canvas = await html2canvas(el, {
+        backgroundColor: '#ffffff',
+        scale: 3,
+        useCORS: true,
+        logging: false
+      });
+      downloadCanvas(canvas, 'wolfbyte-receipt.png');
+    } catch(e) {
+      alert('Hindi ma-save ang image. Subukan ulit.');
+      console.error(e);
+    }
+
+    spinner.style.display = 'none';
+    lbl.textContent = '📥 Save PNG';
+    btn.disabled = false;
+  }
+
+  // ── Quick save without opening modal ─────────────────────
+  async function quickSaveImage() {
+    if (!lastReceiptData) return;
+
+    const btn = document.getElementById('btn-quick-save');
+    const spinner = document.getElementById('quick-spinner');
+    const lbl = document.getElementById('quick-label');
+
+    spinner.style.display = 'inline-block';
+    lbl.textContent = 'Generating…';
+    btn.disabled = true;
+
+    try {
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = `
+        position: fixed; top: -9999px; left: -9999px;
+        width: 360px; background: #fff; font-family: 'Courier New', Courier, monospace;
+        font-size: 13.2px; color: #111;
+      `;
+
+      const topEdge = document.createElement('div');
+      topEdge.style.cssText = `
+        height: 12px;
+        background: linear-gradient(135deg,#fff 33.33%,transparent 33.33%) 0 0,
+                    linear-gradient(225deg,#fff 33.33%,transparent 33.33%) 0 0;
+        background-color: #e0e0e0;
+        background-size: 12px 12px;
+        background-repeat: repeat-x;
+      `;
+
+      const body = document.createElement('div');
+      body.style.cssText = 'padding: 19px 22px; background: #fff;';
+      body.innerHTML = buildReceiptHTML(lastReceiptData);
+
+      const botEdge = document.createElement('div');
+      botEdge.style.cssText = `
+        height: 12px;
+        background: linear-gradient(315deg,#fff 33.33%,transparent 33.33%) 0 0,
+                    linear-gradient(45deg,#fff 33.33%,transparent 33.33%) 0 0;
+        background-color: #e0e0e0;
+        background-size: 12px 12px;
+        background-repeat: repeat-x;
+      `;
+
+      wrapper.appendChild(topEdge);
+      wrapper.appendChild(body);
+      wrapper.appendChild(botEdge);
+      document.body.appendChild(wrapper);
+
+      await new Promise(r => setTimeout(r, 150));
+
+      const canvas = await html2canvas(wrapper, {
+        backgroundColor: '#ffffff',
+        scale: 3,
+        useCORS: true,
+        logging: false
+      });
+
+      document.body.removeChild(wrapper);
+      downloadCanvas(canvas, 'wolfbyte-receipt.png');
+    } catch(e) {
+      alert('Hindi ma-save ang image. Subukan ulit.');
+      console.error(e);
+    }
+
+    spinner.style.display = 'none';
+    lbl.textContent = '📥 Save as PNG';
+    btn.disabled = false;
+  }
+
+  function downloadCanvas(canvas, filename) {
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  // Close overlay on outside click
+  document.getElementById('receipt-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeReceipt();
+  });
+
+  // ── Event Listeners ───────────────────────────────────────
+  ['inp-price', 'inp-cost', 'inp-qty'].forEach(id => {
+    document.getElementById(id).addEventListener('input', calculate);
+  });
+
+  calculate();
+</script>
+</body>
+</html>
